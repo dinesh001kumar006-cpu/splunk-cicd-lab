@@ -18,24 +18,31 @@ pipeline {
        stage('Identify Splunk App') {
     steps {
         script {
-            def appConf = sh(
-                script: "find . -type f -path '*/local/app.conf' | head -n 1",
+            def appDirs = sh(
+                script: '''
+                    for app_dir in */; do
+                        if [ -f "${app_dir}local/app.conf" ]; then
+                            printf '%s\\n' "${app_dir%/}"
+                        fi
+                    done
+                ''',
                 returnStdout: true
-            ).trim()
+            ).trim().readLines()
 
-            if (!appConf) {
-                error 'No Splunk app found'
+            if (appDirs.size() == 0) {
+                error 'No Splunk app found in repository'
             }
 
-            env.APP_NAME = appConf
-                .replaceFirst('/local/app.conf$', '')
-                .replaceFirst(/^\\.\\//, '')
+            if (appDirs.size() > 1) {
+                error 'Multiple Splunk apps found. Expected only one.'
+            }
+
+            env.APP_NAME = appDirs[0]
 
             echo "Identified Splunk App: ${env.APP_NAME}"
         }
     }
 }
-
         stage('Validate Splunk App') {
             steps {
                 sh '''
