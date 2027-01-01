@@ -15,24 +15,26 @@ pipeline {
             }
         }
 
-        stage('Identify Splunk App') {
-            steps {
-                script {
-                    def appConf = sh(
-                        script: "find . -mindepth 3 -maxdepth 3 -path './*/local/app.conf'",
-                        returnStdout: true
-                    ).trim()
+       stage('Identify Splunk App') {
+    steps {
+        script {
+            def appConf = sh(
+                script: "find . -type f -path '*/local/app.conf' | head -n 1",
+                returnStdout: true
+            ).trim()
 
-                    if (!appConf) {
-                        error 'No Splunk app found'
-                    }
-
-                    env.APP_NAME = appConf.split('/')[1]
-
-                    echo "Identified Splunk App: ${env.APP_NAME}"
-                }
+            if (!appConf) {
+                error 'No Splunk app found'
             }
+
+            env.APP_NAME = appConf
+                .replaceFirst('/local/app.conf$', '')
+                .replaceFirst(/^\\.\\//, '')
+
+            echo "Identified Splunk App: ${env.APP_NAME}"
         }
+    }
+}
 
         stage('Validate Splunk App') {
             steps {
