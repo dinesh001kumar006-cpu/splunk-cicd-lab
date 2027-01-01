@@ -69,7 +69,6 @@ pipeline {
                 }
             }
         }
-    }
     stage('Deploy to Splunk DS') {
     steps {
         script {
@@ -100,6 +99,7 @@ pipeline {
             }
         }
     }
+}
 }
 
     post {
