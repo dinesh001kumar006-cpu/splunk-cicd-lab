@@ -70,6 +70,37 @@ pipeline {
             }
         }
     }
+    stage('Deploy to Splunk DS') {
+    steps {
+        script {
+            withCredentials([
+                sshUserPrivateKey(
+                    credentialsId: 'splunk-ds-ssh',
+                    keyFileVariable: 'SSH_KEY',
+                    usernameVariable: 'SSH_USER'
+                )
+            ]) {
+                sh """
+                    set -euo pipefail
+
+                    echo "Deploying ${splunkAppDir} to Splunk DS"
+
+                    tar -czf - "${splunkAppDir}" | ssh \
+                        -i "\$SSH_KEY" \
+                        -o BatchMode=yes \
+                        -o StrictHostKeyChecking=yes \
+                        "\$SSH_USER@100.54.95.131" \
+                        "mkdir -p /opt/splunk/etc/deployment-apps &&
+                         tar -xzf - -C /opt/splunk/etc/deployment-apps &&
+                         chown -R splunk:splunk /opt/splunk/etc/deployment-apps/${splunkAppDir} &&
+                         /opt/splunk/bin/splunk reload deploy-server"
+
+                    echo "Deployment completed successfully"
+                """
+            }
+        }
+    }
+}
 
     post {
         success {
