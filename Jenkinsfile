@@ -2,9 +2,9 @@
 pipeline {
     agent any
 
-    environment {
-        APP_NAME = ''
-    }
+environment {
+    SPLUNK_APP_DIR = ''
+}
 
     stages {
 
@@ -18,44 +18,44 @@ pipeline {
        stage('Identify Splunk App') {
     steps {
         script {
-            def appDirs = sh(
+            def appDir = sh(
                 script: '''
                     for app_dir in */; do
                         if [ -f "${app_dir}local/app.conf" ]; then
-                            printf '%s\\n' "${app_dir%/}"
+                            echo "${app_dir%/}"
+                            break
                         fi
                     done
                 ''',
                 returnStdout: true
-            ).trim().readLines()
+            ).trim()
 
-            if (appDirs.size() == 0) {
-                error 'No Splunk app found in repository'
+            echo "Detected directory from Linux: [${appDir}]"
+
+            if (appDir.isEmpty()) {
+                error 'No Splunk app found'
             }
 
-            if (appDirs.size() > 1) {
-                error 'Multiple Splunk apps found. Expected only one.'
-            }
+            env.SPLUNK_APP_DIR = appDir
 
-            env.APP_NAME = appDirs[0]
-
-            echo "Identified Splunk App: ${env.APP_NAME}"
+            echo "Jenkins environment variable: [${env.SPLUNK_APP_DIR}]"
         }
     }
 }
-        stage('Validate Splunk App') {
-            steps {
-                sh '''
-                    test -f "${APP_NAME}/local/app.conf"
-                    test -f "${APP_NAME}/local/inputs.conf"
+       stage('Validate Splunk App') {
+    steps {
+        sh '''
+            echo "Validating app: ${SPLUNK_APP_DIR}"
 
-                    echo "app.conf exists"
-                    echo "inputs.conf exists"
-                    echo "Splunk app validation successful"
-                '''
-            }
-        }
+            test -f "${SPLUNK_APP_DIR}/local/app.conf"
+            test -f "${SPLUNK_APP_DIR}/local/inputs.conf"
 
+            echo "app.conf exists"
+            echo "inputs.conf exists"
+            echo "Splunk app validation successful"
+        '''
+    }
+}
         stage('Display App Contents') {
             steps {
                 sh '''
