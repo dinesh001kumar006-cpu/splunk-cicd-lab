@@ -19,7 +19,7 @@ pipeline {
             steps {
                 script {
                     def appConf = sh(
-                        script: "find . -mindepth 3 -maxdepth 3 -path '*/local/app.conf'",
+                        script: "find . -mindepth 3 -maxdepth 3 -path './*/local/app.conf'",
                         returnStdout: true
                     ).trim()
 
